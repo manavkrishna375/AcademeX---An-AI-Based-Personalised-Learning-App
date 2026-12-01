@@ -54,7 +54,7 @@ flutter test
 
 ## Firebase security
 
-Firebase client configuration is not a substitute for access control. Configure Firestore Security Rules so users can only read/write their own profile and only trusted administrator accounts can manage `COURSES` and `QUESTIONS`. Hiding admin buttons in Flutter is not authorization.
+Firebase client configuration is not a substitute for access control. Configure Firestore Security Rules so users can only read/write their own profile and only trusted administrator accounts can manage `COURSES` and `QUESTIONS`. The admin UI now checks for a Firebase custom claim named `admin`, but Firestore Security Rules must independently enforce the same role. Set the custom claim only from a trusted server environment (for example, Firebase Admin SDK); never let a client app grant itself admin access.
 
 ## Upgrade notes
 
