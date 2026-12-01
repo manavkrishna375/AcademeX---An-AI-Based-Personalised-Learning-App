@@ -1,102 +1,127 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_application_login/main.dart';
 import 'package:flutter_application_login/provider/control.dart';
-import 'package:flutter_application_login/reusable_widget/reusable_widget.dart';
-import 'package:flutter_application_login/screens/comdata.dart';
-import 'package:flutter_application_login/screens/home_screen.dart';
-import 'package:flutter_application_login/utils/color_utils.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:provider/provider.dart'; // Import Firebase Authentication
+import 'package:provider/provider.dart';
 
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({Key? key}) :super(key: key);
+  const SignUpScreen({super.key});
 
   @override
-  _SignUpScreenState createState() => _SignUpScreenState();
+  State<SignUpScreen> createState() => _SignUpScreenState();
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
-  
+  final _formKey = GlobalKey<FormState>();
+  bool _obscurePassword = true;
+
+  Future<void> _signUp() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final provider = context.read<Loginprovider>();
+    final error = await provider.signupUser(
+      provider.emailTextController.text,
+      provider.passwordTextController.text,
+      provider.usernameTextController.text,
+    );
+
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
+      );
+      return;
+    }
+
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    // AuthGate reacts to the newly-created Firebase user.
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: const Text(
-          "Sign Up",
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-      ),
-      body: Container(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).size.height,
-        decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [
-          hexStringToColor("CB2B93"),
-          hexStringToColor("9546C4"),
-          hexStringToColor("5E61F4")
-        ], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 120, 20, 0),
-            child: Column(
-              children: <Widget>[
-                const SizedBox(
-                  height: 20,
+      appBar: AppBar(title: const Text('Create account')),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Consumer<Loginprovider>(
+                builder: (context, provider, _) => Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Join AcademeX',
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text('Create an account to start learning at your pace.'),
+                      const SizedBox(height: 28),
+                      TextFormField(
+                        controller: provider.usernameTextController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Full name',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
+                        validator: (value) => (value ?? '').trim().length < 2
+                            ? 'Enter your name'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: provider.emailTextController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Email address',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: (value) {
+                          final email = value?.trim() ?? '';
+                          return email.contains('@') ? null : 'Enter a valid email address';
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: provider.passwordTextController,
+                        obscureText: _obscurePassword,
+                        decoration: InputDecoration(
+                          labelText: 'Password (minimum 6 characters)',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                        validator: (value) => (value ?? '').length < 6
+                            ? 'Password must contain at least 6 characters'
+                            : null,
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: provider.isLoading ? null : _signUp,
+                          child: provider.isLoading
+                              ? const SizedBox(
+                                  height: 22,
+                                  width: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Text('Create account'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                Consumer<Loginprovider>(
-                  builder: (context,value,child) {
-                    return reusableTextField("enter username", Icons.person_outline, false, value.usernameTextController);
-                  }
-                ),
-                const SizedBox(
-                  height: 20,
-                ),
-                Consumer<Loginprovider>(
-                  builder: (context,value1,child) {
-                    return reusableTextField("enter Email Id", Icons.person_outline, false,value1.emailTextController);
-                  }
-                ),
-                const SizedBox(
-                  height: 20,
-                ),
-               Consumer<Loginprovider>(
-                  builder: (context,value2,child) {
-                    return reusableTextField("enter password", Icons.lock_outlined, true, value2.passwordTextController);
-                  }
-                ),
-                const SizedBox(
-                  height: 20,
-                ),
-                 Consumer<Loginprovider>(
-                  builder: (context,value1,child) {
-                    return signInSignUpButton(context, false, () {
-                      value1.signupUser(
-                                    value1.emailTextController.text, value1.passwordTextController.text,value1.usernameTextController.text, context);
-                      Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) =>quizpage()),
-                        );
-                    
-                      // FirebaseAuth.instance
-                      //     .createUserWithEmailAndPassword(
-                      //         email: _emailTextController.text, password: _passwordTextController.text)
-                      //     .then((value) {
-                      //   print("created new account");
-                      //   Navigator.push(
-                      //     context,
-                      //     MaterialPageRoute(builder: (context) => const HomeScreen()),
-                      //   );
-                      // }).catchError((error) {
-                      //   print("error ${error.toString()}");
-                      // });
-                    });
-                  }
-                )
-              ],
+              ),
             ),
           ),
         ),
