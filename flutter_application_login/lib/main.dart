@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_login/provider/control.dart';
 import 'package:flutter_application_login/provider/mainprovider.dart';
+import 'package:flutter_application_login/screens/comdata.dart' as learning;
 import 'package:flutter_application_login/screens/selectionpage.dart';
 import 'package:flutter_application_login/screens/signin_screen.dart';
 import 'package:provider/provider.dart';
@@ -75,6 +76,14 @@ class MyApp extends StatelessWidget {
             ),
           ),
         ),
+        routes: {
+          '/quiz/python': (_) => learning.QuizScreen(),
+          '/quiz/java': (_) => learning.JavaQuizScreen(),
+          '/quiz/html': (_) => learning.HtmlQuizScreen(),
+          '/quiz/c': (_) => learning.CQuizScreen(),
+          '/quiz/cpp': (_) => learning.CppQuizScreen(),
+          '/home': (_) => learning.HomePage(),
+        },
         home: const AuthGate(),
       ),
     );
@@ -95,7 +104,6 @@ class AuthGate extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-
         if (snapshot.hasError) {
           return const Scaffold(
             body: Center(
@@ -106,10 +114,7 @@ class AuthGate extends StatelessWidget {
             ),
           );
         }
-
-        return snapshot.data == null
-            ? const SignInScreen()
-            : SelectionPage();
+        return snapshot.data == null ? const SignInScreen() : SelectionPage();
       },
     );
   }
