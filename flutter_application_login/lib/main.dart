@@ -1,74 +1,116 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_application_login/admin/adminhomescreen.dart';
 import 'package:flutter_application_login/provider/control.dart';
 import 'package:flutter_application_login/provider/mainprovider.dart';
+import 'package:flutter_application_login/screens/selectionpage.dart';
 import 'package:flutter_application_login/screens/signin_screen.dart';
-import 'package:flutter_application_login/screens/signup_screen.dart';
 import 'package:provider/provider.dart';
-// void main() async {
-//   WidgetsFlutterBinding.ensureInitialized();
-//   await Firebase.initializeApp();
-//   runApp(const MyApp());
-// }
+
 Future<void> main() async {
-  if(!kIsWeb) {
-    WidgetsFlutterBinding.ensureInitialized();
-    await Firebase.initializeApp();
-    runApp(const MyApp());
-  }else {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (kIsWeb) {
     await Firebase.initializeApp(
-         options:const FirebaseOptions(
-         apiKey: "AIzaSyAYfAaP2NON8Rs9tdCa9RsWgz4QgovDevs",
-         authDomain: "academex-dfa37.firebaseapp.com",
-         projectId: "academex-dfa37",
-         storageBucket: "academex-dfa37.appspot.com",
-         messagingSenderId: "300967511662",
-         appId: "1:300967511662:web:97b7965064d2407547087f",
-         measurementId: "G-17GJ866Y82"
-        ));}
-    runApp(const MyApp());
+      options: const FirebaseOptions(
+        apiKey: 'AIzaSyAYfAaP2NON8Rs9tdCa9RsWgz4QgovDevs',
+        authDomain: 'academex-dfa37.firebaseapp.com',
+        projectId: 'academex-dfa37',
+        storageBucket: 'academex-dfa37.appspot.com',
+        messagingSenderId: '300967511662',
+        appId: '1:300967511662:web:97b7965064d2407547087f',
+        measurementId: 'G-17GJ866Y82',
+      ),
+    );
+  } else {
+    await Firebase.initializeApp();
+  }
 
+  runApp(const MyApp());
 }
-
-
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF3157D5),
+      brightness: Brightness.light,
+    );
+
     return MultiProvider(
       providers: [
-      ChangeNotifierProvider(create:  (context) => Loginprovider(),),
-      ChangeNotifierProvider(create: (context) => MainProvider(),)
-    ],
+        ChangeNotifierProvider(create: (_) => Loginprovider()),
+        ChangeNotifierProvider(create: (_) => MainProvider()),
+      ],
       child: MaterialApp(
-        title: 'Flutter Demo',
+        title: 'AcademeX',
+        debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          // This is the theme of your application.
-          //
-          // TRY THIS: Try running your application with "flutter run". You'll see
-          // the application has a blue toolbar. Then, without quitting the app,
-          // try changing the seedColor in the colorScheme below to Colors.green
-          // and then invoke "hot reload" (save your changes or press the "hot
-          // reload" button in a Flutter-supported IDE, or press "r" if you used
-          // the command line to start the app).
-          //
-          // Notice that the counter didn't reset back to zero; the application
-          // state is not lost during the reload. To reset the state, use hot
-          // restart instead.
-          //
-          // This works for code too, not just values: Most code changes can be
-          // tested with just a hot reload.
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
           useMaterial3: true,
+          colorScheme: colorScheme,
+          scaffoldBackgroundColor: const Color(0xFFF7F8FC),
+          appBarTheme: const AppBarTheme(
+            centerTitle: false,
+            elevation: 0,
+            backgroundColor: Color(0xFFF7F8FC),
+            foregroundColor: Color(0xFF172033),
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFE1E5EF)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Color(0xFFE1E5EF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+            ),
+          ),
         ),
-        home: HomePage()
+        home: const AuthGate(),
       ),
     );
   }
 }
 
+/// Keeps the signed-in experience in sync with Firebase Authentication.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return const Scaffold(
+            body: Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Unable to verify your session. Please restart the app.'),
+              ),
+            ),
+          );
+        }
+
+        return snapshot.data == null
+            ? const SignInScreen()
+            : SelectionPage();
+      },
+    );
+  }
+}
